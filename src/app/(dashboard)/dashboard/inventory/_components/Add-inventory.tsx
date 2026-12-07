@@ -26,6 +26,13 @@ import {
   ProductResponse,
 } from '../../../../../types/AuctionType';
 
+// crypto.randomUUID is missing on iOS < 15.4 and on non-HTTPS pages, which made
+// photo selection fail silently on older iPhones/iPads.
+const createUid = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 type ProductDetailsResponse = { success: boolean; message?: string; data: ProductDetails };
 type CategoriesResponse = { success: boolean; message?: string; data: Category[] };
 
@@ -159,7 +166,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
       }
 
       const preview: ImagePreview = {
-        id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
+        id: `${file.name}-${file.size}-${file.lastModified}-${createUid()}`,
         url: URL.createObjectURL(file),
         name: file.name,
         size: file.size,
@@ -213,7 +220,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
       // Updating with files replaces the backend's current image set, so show
       // only the replacement selection instead of mixing it with old previews.
       const previews = selectedFiles.map((file) => ({
-        id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
+        id: `${file.name}-${file.size}-${file.lastModified}-${createUid()}`,
         url: URL.createObjectURL(file),
         name: file.name,
         size: file.size,
@@ -325,6 +332,23 @@ export default function AddInventory({ productId }: { productId?: string }) {
 
     if (!condition) {
       toast.error('Please select a product condition');
+      return;
+    }
+
+    if (
+      type === 'for_sale' &&
+      retailPrice &&
+      price &&
+      Number(retailPrice) < Number(price)
+    ) {
+      toast.error('Retail price must be greater than or equal to the price');
+      return;
+    }
+
+    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    const oversized = images.find((image) => image.file && image.file.size > MAX_IMAGE_BYTES);
+    if (oversized) {
+      toast.error(`"${oversized.name}" is larger than 10MB. Please choose a smaller photo.`);
       return;
     }
 
@@ -509,6 +533,9 @@ export default function AddInventory({ productId }: { productId?: string }) {
                         </Label>
                         <Input
                           type="number"
+                          inputMode="decimal"
+                          step="0.01"
+                          min="0"
                           placeholder="0.00"
                           value={price}
                           onChange={(e) => setPrice(e.target.value)}
@@ -550,6 +577,9 @@ export default function AddInventory({ productId }: { productId?: string }) {
                         </Label>
                         <Input
                           type="number"
+                          inputMode="decimal"
+                          step="0.01"
+                          min="0"
                           placeholder="0.00"
                           value={reservePrice}
                           onChange={(e) => setReservePrice(e.target.value)}
@@ -565,6 +595,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
                     </Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       min="1"
                       step="0.01"
                       placeholder="0.00"

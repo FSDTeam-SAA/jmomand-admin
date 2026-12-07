@@ -87,6 +87,28 @@ export default function CreateAuctionPage() {
             return;
         }
 
+        // These mirror the backend's required fields so users get a clear message
+        // instead of a generic server error (date/time pickers can be left empty on mobile).
+        if (!startDate || !startTime) {
+            toast.error("Please select the auction start date and time.");
+            return;
+        }
+
+        if (!(Number(auctionDurationDays) >= 1)) {
+            toast.error("Please select an auction duration of at least 1 day.");
+            return;
+        }
+
+        if (!pickupStartDate || !pickupEndDate || !dailyStartTime || !dailyEndTime) {
+            toast.error("Please fill in the pickup start/end dates and daily pickup times.");
+            return;
+        }
+
+        if (!(Number(pickupDurationDays) >= 1)) {
+            toast.error("Please select a pickup duration of at least 1 day.");
+            return;
+        }
+
         // Constructs EXACT payload required by Postman / Backend
         const payload = {
             products: selectedItems.map((item) => getItemId(item)),
