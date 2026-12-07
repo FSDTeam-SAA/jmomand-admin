@@ -27,7 +27,7 @@ import {
 import { toast } from 'sonner';
 import { Badge, currencyFormatter, formatDate, formatTime, fullName } from '@/lib/helper';
 import type { PickupSchedule, PickupScheduleStatus } from './pickup-requests';
-import { PickupStatusActionBar } from './PickupStatusActionBar';
+import { PickupStatusActionBar, pickupStatusLabel } from './PickupStatusActionBar';
 
 export function parseDateSafe(dateStr?: string | null): Date | null {
   if (!dateStr) return null;
@@ -168,7 +168,7 @@ export function PickupRequestDetails({
             </span>
           )}
           <span className="text-slate-500">Status:</span>
-          <Badge value={schedule.status} />
+          <Badge value={schedule.status} label={pickupStatusLabel(schedule.status)} />
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export function PickupRequestDetails({
                   </div>
                 </div>
 
-                <Badge value={schedule.status} />
+                <Badge value={schedule.status} label={pickupStatusLabel(schedule.status)} />
               </div>
 
               {/* Date & Time Highlight Boxes */}
@@ -709,7 +709,7 @@ function getStatusBanner(status: PickupScheduleStatus) {
       return {
         bg: 'bg-emerald-50 border-emerald-200/80 text-emerald-900',
         icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />,
-        text: 'Approved & confirmed. Item is ready for customer warehouse pickup.',
+        text: 'Confirmed. Item is ready for customer warehouse pickup.',
       };
     case 'completed':
       return {

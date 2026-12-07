@@ -19,6 +19,7 @@ import {
   TableState,
 } from '@/lib/helper';
 import { Button } from '@/components/ui/button';
+import { pickupStatusLabel } from './PickupStatusActionBar';
 import { calculatePickupHoldingFee, PickupRequestDetails } from './pickup-request-details';
 
 export type PickupScheduleStatus =
@@ -94,8 +95,8 @@ export type PickupSchedule = {
 
 const statusTabs: Array<{ value: 'all' | PickupScheduleStatus; label: string }> = [
   { value: 'all', label: 'All' },
-  { value: 'requested', label: 'Requested' },
-  { value: 'approved', label: 'Approved' },
+  { value: 'requested', label: 'Pending' },
+  { value: 'approved', label: 'Confirmed' },
   { value: 'rejected', label: 'Rejected' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
@@ -114,7 +115,10 @@ export default function PickupRequests() {
     queryKey: ['pickupSchedules'],
     queryFn: async () => (await apiRequest<PickupSchedule[]>('/pickup-schedules/all', token)).data,
     enabled: Boolean(token),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   });
 
   const updateStatus = useMutation({
@@ -361,7 +365,7 @@ function PickupScheduleRow({
 
       <td className="px-5 py-4 align-top">
         <div className="flex flex-col items-start gap-1">
-          <Badge value={schedule.status} />
+          <Badge value={schedule.status} label={pickupStatusLabel(schedule.status)} />
           {holdingFee.isOverdue && (
             <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
               Late Fee Active

@@ -16,14 +16,14 @@ const statusOptionsConfig: Record<
   { label: string; dotColor: string; description: string }
 > = {
   requested: {
-    label: 'Requested',
+    label: 'Pending',
     dotColor: 'bg-amber-500',
-    description: 'Pending initial review',
+    description: 'Awaiting admin review',
   },
   approved: {
-    label: 'Approved',
+    label: 'Confirmed',
     dotColor: 'bg-emerald-500',
-    description: 'Ready for warehouse pickup',
+    description: 'Approved - ready for warehouse pickup',
   },
   rejected: {
     label: 'Rejected',
@@ -41,6 +41,11 @@ const statusOptionsConfig: Record<
     description: 'Voided by user or admin',
   },
 };
+
+// Display label for a pickup request status (stored values are unchanged).
+export const pickupStatusLabel = (status?: string) =>
+  (status && statusOptionsConfig[status as PickupScheduleStatus]?.label) ||
+  (status || 'unknown').replace(/_/g, ' ');
 
 type ActionBarProps = {
   currentStatus: PickupScheduleStatus;

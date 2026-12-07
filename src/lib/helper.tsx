@@ -72,12 +72,12 @@ export function TableState({ colSpan, label }: { colSpan: number; label: string 
   );
 }
 
-export function Badge({ value }: { value?: string }) {
+export function Badge({ value, label }: { value?: string; label?: string }) {
   return (
     <span
       className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusClass(value)}`}
     >
-      {(value || 'unknown').replace(/_/g, ' ')}
+      {label ?? (value || 'unknown').replace(/_/g, ' ')}
     </span>
   );
 }

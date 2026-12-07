@@ -40,6 +40,10 @@ interface PlatformSettings {
   storageFeePerDay: number;
   forfeitureDays: number;
   pickupInstructions?: string;
+  stateTaxRate?: number;
+  stateTaxState?: string;
+  stateTaxLabel?: string;
+  stateTaxConfigured?: boolean;
 }
 
 export default function Settings() {
@@ -65,6 +69,9 @@ export default function Settings() {
     newPassword: '',
     confirmPassword: '',
   });
+  // Tax fields are only sent to the server once the admin edits them, so saving the
+  // pickup settings never overwrites the tax configuration by accident.
+  const [taxTouched, setTaxTouched] = useState(false);
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings>({
     pickupGraceDays: 7,
     storageFeePerDay: 0,
@@ -135,7 +142,19 @@ export default function Settings() {
   }, [userData]);
 
   useEffect(() => {
-    if (settingsQuery.data) setPlatformSettings(settingsQuery.data);
+    if (settingsQuery.data) {
+      const data = settingsQuery.data;
+      // Until an admin saves a rate, invoices use the 5.5% Virginia default - show that.
+      const effectiveTaxRate =
+        data.stateTaxConfigured || Number(data.stateTaxRate) > 0 ? Number(data.stateTaxRate) : 5.5;
+      setPlatformSettings({
+        ...data,
+        stateTaxRate: effectiveTaxRate,
+        stateTaxState: data.stateTaxState || 'VA',
+        stateTaxLabel: data.stateTaxLabel || 'Virginia Sales Tax',
+      });
+      setTaxTouched(false);
+    }
   }, [settingsQuery.data]);
 
   // Handle image selection
@@ -615,7 +634,21 @@ export default function Settings() {
                 toast.error('Forfeiture days must be greater than pickup grace days');
                 return;
               }
-              updateSettingsMutation.mutate(platformSettings);
+              const payload: PlatformSettings = { ...platformSettings };
+              delete payload.stateTaxConfigured;
+              if (!taxTouched) {
+                delete payload.stateTaxRate;
+                delete payload.stateTaxState;
+                delete payload.stateTaxLabel;
+              } else if (
+                !Number.isFinite(Number(payload.stateTaxRate)) ||
+                Number(payload.stateTaxRate) < 0 ||
+                Number(payload.stateTaxRate) > 100
+              ) {
+                toast.error('Sales tax rate must be between 0 and 100');
+                return;
+              }
+              updateSettingsMutation.mutate(payload);
             }}
             className="space-y-6"
           >
@@ -647,6 +680,63 @@ export default function Settings() {
                   />
                 </div>
               ))}
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div>
+                <label className="mb-2 block text-[15px] font-semibold text-slate-800">
+                  Sales Tax Rate (%)
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={platformSettings.stateTaxRate ?? 5.5}
+                  onChange={(event) => {
+                    setTaxTouched(true);
+                    setPlatformSettings((current) => ({
+                      ...current,
+                      stateTaxRate: Number(event.target.value),
+                    }));
+                  }}
+                  className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Applied to new invoices. Enter 0 for no sales tax.
+                </p>
+              </div>
+              <div>
+                <label className="mb-2 block text-[15px] font-semibold text-slate-800">
+                  Tax State
+                </label>
+                <Input
+                  value={platformSettings.stateTaxState ?? ''}
+                  onChange={(event) => {
+                    setTaxTouched(true);
+                    setPlatformSettings((current) => ({
+                      ...current,
+                      stateTaxState: event.target.value,
+                    }));
+                  }}
+                  className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-[15px] font-semibold text-slate-800">
+                  Tax Label
+                </label>
+                <Input
+                  value={platformSettings.stateTaxLabel ?? ''}
+                  onChange={(event) => {
+                    setTaxTouched(true);
+                    setPlatformSettings((current) => ({
+                      ...current,
+                      stateTaxLabel: event.target.value,
+                    }));
+                  }}
+                  className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-2 block text-[15px] font-semibold text-slate-800">
