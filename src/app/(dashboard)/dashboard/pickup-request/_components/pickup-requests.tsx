@@ -92,7 +92,7 @@ export type PickupSchedule = {
   isAlternativeDate?: boolean;
   feePercent?: number;
   feeAmount?: number;
-  feeStatus?: 'none' | 'pending' | 'paid' | 'waived';
+  feeStatus?: 'none' | 'proposed' | 'due' | 'collected' | 'waived';
   createdAt?: string;
   updatedAt?: string;
 };
@@ -154,7 +154,7 @@ export default function PickupRequests() {
       feeStatus,
     }: {
       scheduleId: string;
-      feeStatus: 'pending' | 'paid' | 'waived';
+      feeStatus: 'due' | 'collected' | 'waived';
     }) =>
       apiRequest<PickupSchedule>(`/pickup-schedules/${scheduleId}/fee`, token, {
         method: 'PATCH',
@@ -380,7 +380,7 @@ function PickupScheduleRow({
             <p className="mt-1 font-sans text-[11px] font-bold text-amber-700">
               Alternative date
               {schedule.feeAmount
-                ? ` - fee ${currencyFormatter.format(schedule.feeAmount)} (${schedule.feeStatus})`
+                ? ` - hold fee ${currencyFormatter.format(schedule.feeAmount)} (${schedule.feeStatus === 'proposed' ? 'awaiting approval' : schedule.feeStatus})`
                 : ''}
             </p>
           )}

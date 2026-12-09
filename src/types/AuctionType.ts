@@ -122,6 +122,7 @@ export interface AuctionItems {
   auctionProducts: AuctionProductPivot[];
   buyerPremiumEnabled: boolean;
   buyerPremiumAmount: number;
+  buyerPremiumRate?: number;
   createdAt: string;
   updatedAt: string;
 }

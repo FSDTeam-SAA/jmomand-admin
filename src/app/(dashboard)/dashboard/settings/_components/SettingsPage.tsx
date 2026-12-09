@@ -45,6 +45,7 @@ interface PlatformSettings {
   stateTaxLabel?: string;
   stateTaxConfigured?: boolean;
   latePickupFeePercent?: number;
+  buyerPremiumPercent?: number;
 }
 
 export default function Settings() {
@@ -643,6 +644,12 @@ export default function Settings() {
                 return;
               }
               payload.latePickupFeePercent = lateFee;
+              const premium = Number(payload.buyerPremiumPercent ?? 0);
+              if (!Number.isFinite(premium) || premium < 0 || premium > 100) {
+                toast.error("Buyer's premium must be between 0 and 100");
+                return;
+              }
+              payload.buyerPremiumPercent = premium;
               if (!taxTouched) {
                 delete payload.stateTaxRate;
                 delete payload.stateTaxState;
@@ -708,8 +715,32 @@ export default function Settings() {
                   className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Charged on the amount paid when a customer picks a date outside the pickup
-                  window. You can waive it per request in Pickup Requests.
+                  Charged once per order on the winning bid when a customer picks a pickup date
+                  after the original window closes. Collected at the warehouse; you can waive it
+                  in Pickup Requests.
+                </p>
+              </div>
+              <div>
+                <label className="mb-2 block text-[15px] font-semibold text-slate-800">
+                  Buyer&apos;s Premium (%)
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={platformSettings.buyerPremiumPercent ?? 0}
+                  onChange={(event) =>
+                    setPlatformSettings((current) => ({
+                      ...current,
+                      buyerPremiumPercent: Number(event.target.value),
+                    }))
+                  }
+                  className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Applies to newly published auctions only. Existing auctions and completed
+                  orders keep the rate they were published with.
                 </p>
               </div>
             </div>

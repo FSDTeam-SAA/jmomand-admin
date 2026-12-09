@@ -11,6 +11,7 @@ import {
   ArrowDownAZ,
   Eye,
   Trash2,
+  BadgeCheck,
   Package,
   Layers,
   DollarSign,
@@ -25,7 +26,7 @@ import { useSession } from "next-auth/react";
 import { InventoryItem, InventoryResponse } from "@/types/productTypes";
 import type { LucideIcon } from "lucide-react";
 import { Pagination } from "@/components/pagination";
-import { useDeleteProductHook } from "@/features/hook/useAuctionHook";
+import { useDeleteProductHook, useMarkProductSoldHook } from "@/features/hook/useAuctionHook";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 
 export default function ProductDashboard() {
@@ -35,6 +36,11 @@ export default function ProductDashboard() {
   const [selectedProduct, setSelectedProduct] = useState<InventoryItem | null>(null); // Quick View state
 
   const [productToDelete, setProductToDelete] = useState<InventoryItem | null>(null);
+  const [productToMarkSold, setProductToMarkSold] = useState<InventoryItem | null>(null);
+  const { markSoldMutation } = useMarkProductSoldHook({
+    token: token ?? null,
+    onSuccessCallback: () => setProductToMarkSold(null),
+  });
   const { deleteProductMutation } = useDeleteProductHook({
     token: token ?? null,
     onSuccessCallback: () => setProductToDelete(null),
@@ -344,6 +350,16 @@ export default function ProductDashboard() {
                             <Eye className="w-4 h-4" />
                           </button>
 
+                          {product.inventoryStatus !== "sold" && (
+                            <button
+                              onClick={() => setProductToMarkSold(product)}
+                              className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
+                              title="Mark as Sold (sold at the warehouse)"
+                            >
+                              <BadgeCheck className="w-4 h-4" />
+                            </button>
+                          )}
+
                           <button
                             onClick={() => setProductToDelete(product)}
                             className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
@@ -380,9 +396,21 @@ export default function ProductDashboard() {
       </div>
 
       <ConfirmDeleteDialog
+        open={!!productToMarkSold}
+        title="Mark as sold?"
+        description={`"${productToMarkSold?.title ?? ""}" will be marked as sold at the warehouse. It stays on the website as Sold for a few days and then disappears from the sales list. Items with bids or online orders can't be marked this way.`}
+        confirmLabel="Mark as sold"
+        isLoading={markSoldMutation.isPending}
+        onCancel={() => setProductToMarkSold(null)}
+        onConfirm={() =>
+          productToMarkSold && markSoldMutation.mutate({ id: productToMarkSold._id })
+        }
+      />
+
+      <ConfirmDeleteDialog
         open={!!productToDelete}
         title="Delete product?"
-        description={`"${productToDelete?.title ?? ""}" will be permanently deleted and removed from any auction it is in. Items a customer has won or ordered, or live-auction items that already have bids, can't be deleted.`}
+        description={`"${productToDelete?.title ?? ""}" will be permanently deleted and removed from any auction it is in. Items a customer has won or ordered, or that have received bids, can't be deleted (withdraw them from their auction instead).`}
         isLoading={deleteProductMutation.isPending}
         onCancel={() => setProductToDelete(null)}
         onConfirm={() =>

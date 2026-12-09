@@ -14,6 +14,7 @@ interface ConfirmDeleteDialogProps {
   title: string;
   description: string;
   isLoading?: boolean;
+  confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -23,6 +24,7 @@ export function ConfirmDeleteDialog({
   title,
   description,
   isLoading = false,
+  confirmLabel = "Delete",
   onConfirm,
   onCancel,
 }: ConfirmDeleteDialogProps) {
@@ -48,7 +50,7 @@ export function ConfirmDeleteDialog({
             disabled={isLoading}
             className="h-10 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            {isLoading ? "Deleting..." : "Delete"}
+            {isLoading ? "Working..." : confirmLabel}
           </button>
         </DialogFooter>
       </DialogContent>

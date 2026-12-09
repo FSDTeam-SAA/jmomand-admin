@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import {
   X,
@@ -18,7 +18,11 @@ import {
   CalendarDays,
   Info,
 } from "lucide-react";
-import { useGetAuctionDetailsHook } from "@/features/hook/useAuctionHook"; // Adjust import path if needed
+import {
+  useAuctionCancellationHooks,
+  useGetAuctionDetailsHook,
+} from "@/features/hook/useAuctionHook"; // Adjust import path if needed
+import { ReasonDialog } from "@/components/reason-dialog";
 import type { AuctionProductItem, AuctionProductPivot } from "@/types/AuctionType";
 
 interface AuctionDetailsModalProps {
@@ -38,6 +42,16 @@ export function AuctionDetailsModal({
     auctionId: auctionId ?? "",
     token,
     enabled: isOpen && !!auctionId && !!token,
+  });
+
+  const [withdrawTarget, setWithdrawTarget] = useState<{ id: string; title: string } | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const { withdrawItemMutation, cancelAuctionMutation } = useAuctionCancellationHooks({
+    token: token ?? null,
+    onSuccessCallback: () => {
+      setWithdrawTarget(null);
+      setCancelOpen(false);
+    },
   });
 
   if (!isOpen) return null;
@@ -234,16 +248,14 @@ export function AuctionDetailsModal({
                     Buyer Premium
                   </div>
                   <div className="text-xs text-gray-600 space-y-1.5 pt-1">
-                    <div className="flex justify-between items-center border-b border-gray-50 pb-1">
-                      <span className="text-gray-500">Status:</span>
-                      <span className="font-semibold text-gray-800">
-                        {auction.buyerPremiumEnabled ? "Enabled" : "Disabled"}
-                      </span>
-                    </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-gray-500">Premium Amount:</span>
+                      <span className="text-gray-500">Rate for this auction:</span>
                       <span className="font-semibold text-gray-800">
-                        ${auction.buyerPremiumAmount}
+                        {auction.buyerPremiumRate != null
+                          ? `${auction.buyerPremiumRate}%`
+                          : auction.buyerPremiumEnabled && auction.buyerPremiumAmount > 0
+                            ? `$${auction.buyerPremiumAmount} flat (legacy)`
+                            : "15% (legacy default)"}
                       </span>
                     </div>
                   </div>
@@ -356,6 +368,30 @@ export function AuctionDetailsModal({
                             </div>
                           </div>
 
+                          {/* Withdraw from auction (bidders are notified, bid history kept) */}
+                          {auctionProdMeta &&
+                            ["upcoming", "active"].includes(auctionProdMeta.status) && (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setWithdrawTarget({
+                                      id: auctionProdMeta._id,
+                                      title: prod.title,
+                                    })
+                                  }
+                                  className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                >
+                                  Withdraw from auction
+                                </button>
+                              </div>
+                            )}
+                          {auctionProdMeta?.status === "cancelled" && (
+                            <p className="pt-1 text-xs font-semibold text-red-600">
+                              Withdrawn from this auction
+                            </p>
+                          )}
+
                           {/* Extra Meta Badges */}
                           <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-gray-500 pt-2">
                             <span className="flex items-center gap-1">
@@ -382,7 +418,16 @@ export function AuctionDetailsModal({
         </div>
 
         {/* --- Modal Footer --- */}
-        <div className="sticky bottom-0 z-10 flex justify-end border-t border-gray-100 bg-white px-4 py-4 sm:px-6">
+        <div className="sticky bottom-0 z-10 flex justify-end gap-3 border-t border-gray-100 bg-white px-4 py-4 sm:px-6">
+          {auction && ["upcoming", "active"].includes((auction.status || "").toLowerCase()) && (
+            <button
+              type="button"
+              onClick={() => setCancelOpen(true)}
+              className="px-5 py-2.5 text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition-colors"
+            >
+              Cancel auction
+            </button>
+          )}
           <button
             onClick={onClose}
             className="px-6 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
@@ -391,6 +436,30 @@ export function AuctionDetailsModal({
           </button>
         </div>
       </div>
+
+      <ReasonDialog
+        open={!!withdrawTarget}
+        title="Withdraw item from auction?"
+        description={`"${withdrawTarget?.title ?? ""}" will be removed from this auction and returned to inventory. Everyone who bid on it is notified with your reason, and the bid history is kept.`}
+        confirmLabel="Withdraw item"
+        isLoading={withdrawItemMutation.isPending}
+        onCancel={() => setWithdrawTarget(null)}
+        onConfirm={(reason) =>
+          withdrawTarget &&
+          withdrawItemMutation.mutate({ auctionProductId: withdrawTarget.id, reason })
+        }
+      />
+      <ReasonDialog
+        open={cancelOpen}
+        title="Cancel this auction?"
+        description="All items in this auction are cancelled and returned to inventory. Everyone who bid is notified with your reason, and the bid history is kept. Items already won or awaiting payment are not affected."
+        confirmLabel="Cancel auction"
+        isLoading={cancelAuctionMutation.isPending}
+        onCancel={() => setCancelOpen(false)}
+        onConfirm={(reason) =>
+          auctionId && cancelAuctionMutation.mutate({ auctionId, reason })
+        }
+      />
     </div>
   );
 }

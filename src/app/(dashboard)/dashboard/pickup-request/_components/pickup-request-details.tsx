@@ -104,7 +104,7 @@ type PickupRequestDetailsProps = {
   onStatusChange: (status: PickupScheduleStatus) => void;
   onUpdateStatus: () => void;
   isFeeUpdating?: boolean;
-  onFeeStatusChange?: (feeStatus: 'pending' | 'paid' | 'waived') => void;
+  onFeeStatusChange?: (feeStatus: 'due' | 'collected' | 'waived') => void;
 };
 
 export function PickupRequestDetails({
@@ -318,28 +318,42 @@ export function PickupRequestDetails({
                 </div>
               </div>
 
-              {/* Alternative date fee */}
+              {/* Alternative date hold fee */}
               {schedule.isAlternativeDate && (
                 <div className="mt-3.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
                   <p className="font-bold">
-                    Alternative pickup date - outside the auction pickup window
+                    Alternative pickup date - after the original pickup window
                   </p>
                   {schedule.feeAmount && schedule.feeAmount > 0 ? (
                     <>
                       <p className="mt-1">
-                        Warehouse fee: <strong>{currencyFormatter.format(schedule.feeAmount)}</strong>{' '}
-                        ({schedule.feePercent}% of the amount paid) -{' '}
-                        <strong className="capitalize">{schedule.feeStatus}</strong>
+                        Warehouse hold fee:{' '}
+                        <strong>{currencyFormatter.format(schedule.feeAmount)}</strong> (
+                        {schedule.feePercent}% of the winning bid) -{' '}
+                        <strong>
+                          {schedule.feeStatus === 'proposed'
+                            ? 'becomes due when you approve this date'
+                            : schedule.feeStatus === 'due'
+                              ? 'due - collect at pickup'
+                              : schedule.feeStatus}
+                        </strong>
+                      </p>
+                      <p className="mt-1 text-[11px] text-amber-800">
+                        The fee applies once per order. Further reschedules carry the same fee.
                       </p>
                       {onFeeStatusChange && (
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           <Button
                             type="button"
-                            disabled={isFeeUpdating || schedule.feeStatus === 'paid'}
-                            onClick={() => onFeeStatusChange('paid')}
+                            disabled={
+                              isFeeUpdating ||
+                              schedule.feeStatus === 'collected' ||
+                              schedule.feeStatus === 'proposed'
+                            }
+                            onClick={() => onFeeStatusChange('collected')}
                             className="h-8 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white hover:bg-emerald-700"
                           >
-                            Mark fee paid
+                            Mark collected at pickup
                           </Button>
                           <Button
                             type="button"
@@ -349,14 +363,14 @@ export function PickupRequestDetails({
                           >
                             Waive fee
                           </Button>
-                          {(schedule.feeStatus === 'paid' || schedule.feeStatus === 'waived') && (
+                          {(schedule.feeStatus === 'collected' || schedule.feeStatus === 'waived') && (
                             <Button
                               type="button"
                               disabled={isFeeUpdating}
-                              onClick={() => onFeeStatusChange('pending')}
+                              onClick={() => onFeeStatusChange('due')}
                               className="h-8 rounded-lg border border-amber-300 bg-white px-3 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
                             >
-                              Set back to pending
+                              Set back to due
                             </Button>
                           )}
                         </div>
