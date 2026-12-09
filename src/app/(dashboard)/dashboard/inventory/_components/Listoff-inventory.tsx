@@ -10,6 +10,7 @@ import {
   ArrowUpAZ,
   ArrowDownAZ,
   Eye,
+  Trash2,
   Package,
   Layers,
   DollarSign,
@@ -24,12 +25,20 @@ import { useSession } from "next-auth/react";
 import { InventoryItem, InventoryResponse } from "@/types/productTypes";
 import type { LucideIcon } from "lucide-react";
 import { Pagination } from "@/components/pagination";
+import { useDeleteProductHook } from "@/features/hook/useAuctionHook";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 
 export default function ProductDashboard() {
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const { data: session } = useSession();
   const token = session?.user?.accessToken;
   const [selectedProduct, setSelectedProduct] = useState<InventoryItem | null>(null); // Quick View state
+
+  const [productToDelete, setProductToDelete] = useState<InventoryItem | null>(null);
+  const { deleteProductMutation } = useDeleteProductHook({
+    token: token ?? null,
+    onSuccessCallback: () => setProductToDelete(null),
+  });
 
   // Search and Pagination States
   const [searchTerm, setSearchTerm] = useState("");
@@ -335,6 +344,14 @@ export default function ProductDashboard() {
                             <Eye className="w-4 h-4" />
                           </button>
 
+                          <button
+                            onClick={() => setProductToDelete(product)}
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+                            title="Delete Product"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+
                           {/* Options Menu */}
 
                         </div>
@@ -361,6 +378,17 @@ export default function ProductDashboard() {
           siblingCount={1}
         />
       </div>
+
+      <ConfirmDeleteDialog
+        open={!!productToDelete}
+        title="Delete product?"
+        description={`"${productToDelete?.title ?? ""}" will be permanently deleted and removed from any auction it is in. Items a customer has won or ordered, or live-auction items that already have bids, can't be deleted.`}
+        isLoading={deleteProductMutation.isPending}
+        onCancel={() => setProductToDelete(null)}
+        onConfirm={() =>
+          productToDelete && deleteProductMutation.mutate({ id: productToDelete._id })
+        }
+      />
 
       {/* Bulk Import Modal */}
       <BulkImportModal

@@ -224,6 +224,57 @@ export const useDeleteProductHook = ({
 
 
 
+export const useDeleteAuctionHook = ({
+    token,
+    onSuccessCallback,
+}: {
+    token: string | null;
+    onSuccessCallback?: () => void;
+}) => {
+    const queryClient = useQueryClient();
+
+    const deleteAuctionMutation = useMutation({
+        mutationKey: ["deleteAuction"],
+        mutationFn: async ({ id }: { id: string }) => {
+            if (!token) {
+                throw new Error("Authorization token is missing. Please login again.");
+            }
+
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_BACKEND_URL}/auctions/${id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || result.success === false) {
+                throw new Error(result.message || "Failed to delete auction");
+            }
+
+            return result;
+        },
+        onSuccess: async (data) => {
+            toast.success(data.message || "Auction deleted successfully!");
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["auctionData"] }),
+                queryClient.invalidateQueries({ queryKey: ["inventoryData"] }),
+            ]);
+            onSuccessCallback?.();
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || "Something went wrong while deleting.");
+        },
+    });
+
+    return { deleteAuctionMutation };
+};
+
 export const useGetAllAuctionsHook = ({
   token,
   page = 1,

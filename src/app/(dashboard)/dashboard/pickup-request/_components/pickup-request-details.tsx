@@ -103,6 +103,8 @@ type PickupRequestDetailsProps = {
   isUpdating: boolean;
   onStatusChange: (status: PickupScheduleStatus) => void;
   onUpdateStatus: () => void;
+  isFeeUpdating?: boolean;
+  onFeeStatusChange?: (feeStatus: 'pending' | 'paid' | 'waived') => void;
 };
 
 export function PickupRequestDetails({
@@ -111,6 +113,8 @@ export function PickupRequestDetails({
   isUpdating,
   onStatusChange,
   onUpdateStatus,
+  isFeeUpdating = false,
+  onFeeStatusChange,
 }: PickupRequestDetailsProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [manualDays, setManualDays] = useState<number | null>(null);
@@ -313,6 +317,56 @@ export function PickupRequestDetails({
                   </p>
                 </div>
               </div>
+
+              {/* Alternative date fee */}
+              {schedule.isAlternativeDate && (
+                <div className="mt-3.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                  <p className="font-bold">
+                    Alternative pickup date - outside the auction pickup window
+                  </p>
+                  {schedule.feeAmount && schedule.feeAmount > 0 ? (
+                    <>
+                      <p className="mt-1">
+                        Warehouse fee: <strong>{currencyFormatter.format(schedule.feeAmount)}</strong>{' '}
+                        ({schedule.feePercent}% of the amount paid) -{' '}
+                        <strong className="capitalize">{schedule.feeStatus}</strong>
+                      </p>
+                      {onFeeStatusChange && (
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            disabled={isFeeUpdating || schedule.feeStatus === 'paid'}
+                            onClick={() => onFeeStatusChange('paid')}
+                            className="h-8 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            Mark fee paid
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={isFeeUpdating || schedule.feeStatus === 'waived'}
+                            onClick={() => onFeeStatusChange('waived')}
+                            className="h-8 rounded-lg bg-slate-700 px-3 text-[11px] font-bold text-white hover:bg-slate-800"
+                          >
+                            Waive fee
+                          </Button>
+                          {(schedule.feeStatus === 'paid' || schedule.feeStatus === 'waived') && (
+                            <Button
+                              type="button"
+                              disabled={isFeeUpdating}
+                              onClick={() => onFeeStatusChange('pending')}
+                              className="h-8 rounded-lg border border-amber-300 bg-white px-3 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                            >
+                              Set back to pending
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="mt-1">No fee applies to this request.</p>
+                  )}
+                </div>
+              )}
 
               {/* Status Context Banner */}
               {statusBanner && (

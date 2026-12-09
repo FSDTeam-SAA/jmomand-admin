@@ -89,6 +89,10 @@ export type PickupSchedule = {
   status: PickupScheduleStatus;
   pickupDate?: string;
   pickupTime?: string;
+  isAlternativeDate?: boolean;
+  feePercent?: number;
+  feeAmount?: number;
+  feeStatus?: 'none' | 'pending' | 'paid' | 'waived';
   createdAt?: string;
   updatedAt?: string;
 };
@@ -140,6 +144,26 @@ export default function PickupRequests() {
       setDraftStatus(updatedSchedule.status);
       await queryClient.invalidateQueries({ queryKey: ['pickupSchedules'] });
       await queryClient.invalidateQueries({ queryKey: ['dashboardReports'] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const updateFee = useMutation({
+    mutationFn: async ({
+      scheduleId,
+      feeStatus,
+    }: {
+      scheduleId: string;
+      feeStatus: 'pending' | 'paid' | 'waived';
+    }) =>
+      apiRequest<PickupSchedule>(`/pickup-schedules/${scheduleId}/fee`, token, {
+        method: 'PATCH',
+        body: JSON.stringify({ feeStatus }),
+      }),
+    onSuccess: async (result) => {
+      toast.success(result.message || 'Pickup fee updated');
+      setSelected(result.data);
+      await queryClient.invalidateQueries({ queryKey: ['pickupSchedules'] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -295,6 +319,10 @@ export default function PickupRequests() {
             isUpdating={updateStatus.isPending}
             onStatusChange={setDraftStatus}
             onUpdateStatus={handleUpdateStatus}
+            isFeeUpdating={updateFee.isPending}
+            onFeeStatusChange={(feeStatus) =>
+              updateFee.mutate({ scheduleId: selected._id, feeStatus })
+            }
           />
         )}
       </DetailDialog>
@@ -348,6 +376,14 @@ function PickupScheduleRow({
       <td className="px-5 py-4 align-top font-medium text-slate-700">
         <div>
           <span>{formatDate(schedule.pickupDate)}</span>
+          {schedule.isAlternativeDate && (
+            <p className="mt-1 font-sans text-[11px] font-bold text-amber-700">
+              Alternative date
+              {schedule.feeAmount
+                ? ` - fee ${currencyFormatter.format(schedule.feeAmount)} (${schedule.feeStatus})`
+                : ''}
+            </p>
+          )}
           {holdingFee.isOverdue && (
             <p className="mt-1 flex items-center gap-1 font-sans text-[11px] font-bold text-rose-600">
               <AlertTriangle className="h-3 w-3 shrink-0 text-rose-500" />

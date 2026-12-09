@@ -250,7 +250,7 @@ export default function ProductSelectModal({
                           </span>
                         </td>
                         <td className="py-3 px-3 text-right font-bold text-slate-900">
-                          {product.reservePrice != null ? `$${product.reservePrice.toFixed(2)}` : 'Not set'}
+                          {product.reservePrice != null && product.reservePrice > 0 ? `$${product.reservePrice.toFixed(2)}` : 'No reserve'}
                         </td>
                       </tr>
                     );

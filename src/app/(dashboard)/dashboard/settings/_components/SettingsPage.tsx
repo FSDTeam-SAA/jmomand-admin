@@ -44,6 +44,7 @@ interface PlatformSettings {
   stateTaxState?: string;
   stateTaxLabel?: string;
   stateTaxConfigured?: boolean;
+  latePickupFeePercent?: number;
 }
 
 export default function Settings() {
@@ -636,6 +637,12 @@ export default function Settings() {
               }
               const payload: PlatformSettings = { ...platformSettings };
               delete payload.stateTaxConfigured;
+              const lateFee = Number(payload.latePickupFeePercent ?? 10);
+              if (!Number.isFinite(lateFee) || lateFee < 0 || lateFee > 100) {
+                toast.error('Alternative pickup fee must be between 0 and 100');
+                return;
+              }
+              payload.latePickupFeePercent = lateFee;
               if (!taxTouched) {
                 delete payload.stateTaxRate;
                 delete payload.stateTaxState;
@@ -680,6 +687,31 @@ export default function Settings() {
                   />
                 </div>
               ))}
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div>
+                <label className="mb-2 block text-[15px] font-semibold text-slate-800">
+                  Alternative Pickup Fee (%)
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={platformSettings.latePickupFeePercent ?? 10}
+                  onChange={(event) =>
+                    setPlatformSettings((current) => ({
+                      ...current,
+                      latePickupFeePercent: Number(event.target.value),
+                    }))
+                  }
+                  className="h-11 rounded-lg border-slate-200 focus-visible:ring-[#ff5e1a]"
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Charged on the amount paid when a customer picks a date outside the pickup
+                  window. You can waive it per request in Pickup Requests.
+                </p>
+              </div>
             </div>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <div>

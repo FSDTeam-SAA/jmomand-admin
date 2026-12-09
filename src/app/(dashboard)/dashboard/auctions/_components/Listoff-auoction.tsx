@@ -10,10 +10,12 @@ import {
   ArrowDownAZ,
   Calendar,
   Package,
+  Trash2,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Pagination } from "@/components/pagination";
-import { useGetAllAuctionsHook } from "@/features/hook/useAuctionHook";
+import { useGetAllAuctionsHook, useDeleteAuctionHook } from "@/features/hook/useAuctionHook";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { AuctionDetailsModal } from "./AuctionDetailsModal";
 import type { AuctionItem } from "@/types/AuctionType";
 
@@ -41,6 +43,12 @@ export default function ListOfauoction() {
       limit,
       enabled: !!token,
     });
+
+  const [auctionToDelete, setAuctionToDelete] = useState<AuctionItem | null>(null);
+  const { deleteAuctionMutation } = useDeleteAuctionHook({
+    token: token ?? null,
+    onSuccessCallback: () => setAuctionToDelete(null),
+  });
 
   const totalAuctions = meta?.total || 0;
   const totalPages = meta?.totalPage || 1;
@@ -235,6 +243,17 @@ export default function ListOfauoction() {
                       >
                         <Eye className="w-4 h-4" />
                       </button>
+                      {!["active", "payment_pending", "payment_failed", "sold"].includes(
+                        (auction.status || "").toLowerCase()
+                      ) && (
+                        <button
+                          onClick={() => setAuctionToDelete(auction)}
+                          className="p-1.5 rounded-lg text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          title="Delete Auction"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -255,6 +274,17 @@ export default function ListOfauoction() {
         currentPage={page}
         totalPages={totalPages}
         onPageChange={handlePageChange}
+      />
+
+      <ConfirmDeleteDialog
+        open={!!auctionToDelete}
+        title="Delete auction?"
+        description={`"${auctionToDelete?.title ?? ""}" will be permanently removed and its items returned to inventory. Auctions that already have bids, invoices or pickups can't be deleted - cancel those instead.`}
+        isLoading={deleteAuctionMutation.isPending}
+        onCancel={() => setAuctionToDelete(null)}
+        onConfirm={() =>
+          auctionToDelete && deleteAuctionMutation.mutate({ id: auctionToDelete._id })
+        }
       />
 
       {/* --- Auction Details Modal --- */}

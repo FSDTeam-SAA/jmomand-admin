@@ -345,10 +345,15 @@ export default function AddInventory({ productId }: { productId?: string }) {
       return;
     }
 
-    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    if (images.length > 10) {
+      toast.error('You can upload up to 10 images per product');
+      return;
+    }
+
+    const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
     const oversized = images.find((image) => image.file && image.file.size > MAX_IMAGE_BYTES);
     if (oversized) {
-      toast.error(`"${oversized.name}" is larger than 10MB. Please choose a smaller photo.`);
+      toast.error(`"${oversized.name}" is larger than 15MB. Please choose a smaller photo.`);
       return;
     }
 
@@ -380,7 +385,12 @@ export default function AddInventory({ productId }: { productId?: string }) {
       formData.append('quantity', quantity);
     } else {
       formData.append('day', day);
-      formData.append('reservePrice', reservePrice);
+      // Reserve price is optional. On edit, an empty field clears it (0 = no reserve).
+      if (reservePrice.trim() !== '') {
+        formData.append('reservePrice', reservePrice);
+      } else if (isEditing) {
+        formData.append('reservePrice', '0');
+      }
     }
     if (retailPrice) formData.append('retailPrice', retailPrice);
 
@@ -573,7 +583,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
                       </div>
                       <div className="space-y-1.5">
                         <Label className="text-amber-800 text-xs font-semibold uppercase tracking-wide">
-                          Reserve Price ($) <span className="text-rose-500">*</span>
+                          Reserve Price ($) <span className="text-slate-400 normal-case font-normal">(optional)</span>
                         </Label>
                         <Input
                           type="number"
@@ -584,7 +594,6 @@ export default function AddInventory({ productId }: { productId?: string }) {
                           value={reservePrice}
                           onChange={(e) => setReservePrice(e.target.value)}
                           className="h-11 rounded-lg border-amber-200 bg-white focus-visible:ring-2 focus-visible:ring-amber-500/20 focus-visible:border-amber-500 text-sm"
-                          required={type === 'for_auction'}
                         />
                       </div>
                     </>
@@ -685,7 +694,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
                           Upload Category Graphic
                         </span>
                         <span className="text-[10px] text-slate-400 mt-0.5">
-                          PNG, JPG up to 10MB
+                          PNG, JPG, HEIC up to 15MB each (max 10 images)
                         </span>
                       </div>
                     )}
