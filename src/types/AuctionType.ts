@@ -165,6 +165,7 @@ export interface AuctionDetails {
   pickupSchedule: PickupSchedule;
   buyerPremiumEnabled: boolean;
   buyerPremiumAmount: number;
+  buyerPremiumRate?: number;
   durationInDays: number;
   startingBid: number;
   bidIncrement: number;

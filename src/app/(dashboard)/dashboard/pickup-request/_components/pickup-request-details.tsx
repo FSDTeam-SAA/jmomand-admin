@@ -25,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Badge, currencyFormatter, formatDate, formatTime, fullName } from '@/lib/helper';
 import type { PickupSchedule, PickupScheduleStatus } from './pickup-requests';
 import { PickupStatusActionBar, pickupStatusLabel } from './PickupStatusActionBar';
