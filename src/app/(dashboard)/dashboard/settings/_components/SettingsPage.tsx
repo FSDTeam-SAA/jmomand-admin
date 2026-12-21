@@ -146,9 +146,9 @@ export default function Settings() {
   useEffect(() => {
     if (settingsQuery.data) {
       const data = settingsQuery.data;
-      // Until an admin saves a rate, invoices use the 5.5% Virginia default - show that.
+      // Until an admin saves a rate, invoices and Buy Now orders use the 6% Virginia default - show that.
       const effectiveTaxRate =
-        data.stateTaxConfigured || Number(data.stateTaxRate) > 0 ? Number(data.stateTaxRate) : 5.5;
+        data.stateTaxConfigured || Number(data.stateTaxRate) > 0 ? Number(data.stateTaxRate) : 6;
       setPlatformSettings({
         ...data,
         stateTaxRate: effectiveTaxRate,
@@ -754,7 +754,7 @@ export default function Settings() {
                   min={0}
                   max={100}
                   step="0.01"
-                  value={platformSettings.stateTaxRate ?? 5.5}
+                  value={platformSettings.stateTaxRate ?? 6}
                   onChange={(event) => {
                     setTaxTouched(true);
                     setPlatformSettings((current) => ({

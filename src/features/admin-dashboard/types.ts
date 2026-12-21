@@ -45,8 +45,13 @@ export type Order = {
   orderNumber?: string;
   customer?: AdminUser;
   items?: Array<{ product?: ProductSummary; quantity?: number; price?: number }>;
+  subtotal?: number;
+  salesTaxAmount?: number;
+  stateTaxRate?: number;
+  stateTaxLabel?: string;
   totalAmount?: number;
-  status?: 'pending' | 'paid' | 'failed' | 'cancelled';
+  status?: 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
+  refundId?: string;
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
   paidAt?: string;

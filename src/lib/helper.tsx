@@ -131,7 +131,7 @@ export function statusClass(status?: string) {
   ) {
     return 'bg-red-50 text-red-700';
   }
-  if (['requested', 'pending', 'payment_pending'].includes(status || '')) {
+  if (['requested', 'pending', 'payment_pending', 'refunded'].includes(status || '')) {
     return 'bg-amber-50 text-amber-700';
   }
   return 'bg-slate-100 text-slate-700';
@@ -342,7 +342,7 @@ export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           {(invoice.salesTaxAmount !== undefined || invoice.stateTaxRate !== undefined) && (
             <div className="flex justify-between text-slate-600">
               <span>
-                {invoice.stateTaxLabel || 'Virginia Sales Tax'} ({invoice.stateTaxRate ?? 5.5}%)
+                {invoice.stateTaxLabel || 'Virginia Sales Tax'} ({invoice.stateTaxRate ?? 6}%)
               </span>
               <span>+{currencyFormatter.format(invoice.salesTaxAmount ?? 0)}</span>
             </div>

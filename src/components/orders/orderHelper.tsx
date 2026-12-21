@@ -29,6 +29,14 @@ export function OrderDetail({ order }: { order: Order }) {
           <SummaryBlock label="Total Items" value={`${itemCount} item${itemCount === 1 ? '' : 's'}`} />
           <SummaryBlock label="Pickup Code" value={order.pickupCode || '-'} mono />
         </div>
+
+        {order.salesTaxAmount != null && order.subtotal != null ? (
+          <p className="border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
+            {currencyFormatter.format(order.subtotal)} subtotal +{' '}
+            {currencyFormatter.format(order.salesTaxAmount)} {order.stateTaxLabel || 'sales tax'} (
+            {order.stateTaxRate ?? 0}%)
+          </p>
+        ) : null}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
