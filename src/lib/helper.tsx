@@ -1,3 +1,4 @@
+import { Barcode } from '../components/barcode';
 import Image from 'next/image';
 import { CheckCircle2, QrCode, Search, X } from 'lucide-react';
 import { Input } from '../components/ui/input';
@@ -361,6 +362,24 @@ export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           </div>
         </div>
       </div>
+
+      <div className="rounded-lg border border-slate-200/80 p-3.5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+          Item Barcode
+        </p>
+        <Barcode value={invoice.inventoryId} />
+      </div>
+
+      {!isPaid && (
+        <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">
+          Not paid. Do not hand over this item.
+        </p>
+      )}
+      {invoice.pickedUpAt && (
+        <p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">
+          Picked up on {formatDate(invoice.pickedUpAt)}
+        </p>
+      )}
 
       {/* Pickup Verification Section */}
       <div className="rounded-lg border border-orange-100 bg-orange-50/50 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">

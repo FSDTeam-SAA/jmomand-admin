@@ -3,9 +3,8 @@
 import { useSession } from 'next-auth/react';
 import { useMemo, useState } from 'react';
 import { Invoice } from '../../features/admin-dashboard/types';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { getInvoices, verifyInvoicePickup } from '../../features/admin-dashboard/api';
-import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
+import { getInvoices } from '../../features/admin-dashboard/api';
 import {
   Badge,
   currencyFormatter,
@@ -17,32 +16,22 @@ import {
   RecordsTable,
   SearchBox,
 } from '../../lib/helper';
-import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { QrCode, ShieldCheck } from 'lucide-react';
+import { QrCode } from 'lucide-react';
+import { PickupVerify } from './pickup-verify';
 
-export function InvoicesAdminPage() {
+export function InvoicesAdminPage({ initialCode }: { initialCode?: string }) {
   const { data: session } = useSession();
   const token = session?.user?.accessToken;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [selected, setSelected] = useState<Invoice | null>(null);
-  const [tokenOrCode, setTokenOrCode] = useState('');
 
   const invoicesQuery = useQuery({
     queryKey: ['adminInvoices'],
     queryFn: () => getInvoices(token),
     enabled: Boolean(token),
     staleTime: 60_000,
-  });
-
-  const verifyMutation = useMutation({
-    mutationFn: () => verifyInvoicePickup(tokenOrCode, token),
-    onSuccess: (result) => {
-      toast.success(result?.message || 'Pickup code verified successfully!');
-      setTokenOrCode('');
-    },
-    onError: (error: Error) => toast.error(error.message || 'Verification failed'),
   });
 
   const filtered = useMemo(() => {
@@ -88,37 +77,7 @@ export function InvoicesAdminPage() {
         </div>
       }
     >
-      {/* Quick Pickup Verification Banner */}
-      <div className="mb-6 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#FF5A1F]">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Verify Item Pickup</h3>
-              <p className="text-xs text-slate-500">
-                {`Enter the customer's pickup code or token to mark order as handed over.`}
-              </p>
-            </div>
-          </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <Input
-              value={tokenOrCode}
-              onChange={(event) => setTokenOrCode(event.target.value)}
-              placeholder="e.g. PU-839271"
-              className="max-w-xs font-mono text-sm uppercase"
-            />
-            <Button
-              disabled={!tokenOrCode.trim() || verifyMutation.isPending}
-              onClick={() => verifyMutation.mutate()}
-              className="bg-[#FF5A1F] hover:bg-[#e04e18] text-white shrink-0"
-            >
-              {verifyMutation.isPending ? 'Verifying...' : 'Verify Pickup'}
-            </Button>
-          </div>
-        </div>
-      </div>
+      <PickupVerify token={token} initialCode={initialCode} />
 
       {/* Main Records Table */}
       <RecordsTable

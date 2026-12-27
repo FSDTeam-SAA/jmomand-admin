@@ -5,6 +5,7 @@ import type {
   Invoice,
   Notification,
   Order,
+  PickupLookup,
   PickupSlot,
 } from "./types";
 import { getDashboardReports } from "@/features/dashboard/api";
@@ -87,10 +88,21 @@ export async function getInvoices(token?: string) {
 }
 
 export async function verifyInvoicePickup(tokenOrCode: string, token?: string) {
-  return apiRequest<Invoice>("/invoices/verify-pickup", token, {
-    method: "POST",
-    body: JSON.stringify({ tokenOrCode }),
-  });
+  return (
+    await apiRequest<PickupLookup>("/invoices/verify-pickup", token, {
+      method: "POST",
+      body: JSON.stringify({ tokenOrCode }),
+    })
+  ).data;
+}
+
+export async function confirmInvoicePickup(tokenOrCode: string, token?: string) {
+  return (
+    await apiRequest<PickupLookup>("/invoices/confirm-pickup", token, {
+      method: "POST",
+      body: JSON.stringify({ tokenOrCode }),
+    })
+  ).data;
 }
 
 export async function getPickupSlots(token?: string) {

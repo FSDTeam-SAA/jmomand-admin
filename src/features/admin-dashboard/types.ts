@@ -57,6 +57,7 @@ export type Order = {
   paidAt?: string;
   pickupCode?: string;
   pickupQrDataUrl?: string;
+  pickedUpAt?: string;
   createdAt?: string;
 };
 
@@ -72,6 +73,7 @@ export type Invoice = {
   stripePaymentIntentId?: string;
   pickupCode?: string;
   pickupQrDataUrl?: string;
+  pickedUpAt?: string;
   paidAt?: string;
   paymentFailureReason?: string;
   createdAt?: string;
@@ -87,6 +89,20 @@ export type Invoice = {
   creditCardFeeRate?: number;
   creditCardFeeAmount?: number;
   pickupTokenHash?: string;
+};
+
+// What staff see after scanning or typing a pickup code (auction or Buy Now).
+export type PickupLookup = {
+  type: 'auction' | 'buy_now';
+  reference: string;
+  status: string;
+  pickupCode: string;
+  customer: { name?: string; email?: string; phone?: string };
+  items: Array<{ title?: string; inventoryId?: string; quantity: number }>;
+  canHandOver: boolean;
+  reason?: string;
+  pickedUpAt?: string;
+  lateFeeDue: number;
 };
 
 export type PickupSlot = {

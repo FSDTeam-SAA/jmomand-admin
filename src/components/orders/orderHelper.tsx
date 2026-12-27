@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import { Package, QrCode, ReceiptText, Truck, User } from 'lucide-react';
 import { Order } from '../../features/admin-dashboard/types';
-import { Badge, currencyFormatter, fullName } from '../../lib/helper';
+import { Badge, currencyFormatter, formatDate, fullName } from '../../lib/helper';
+import { Barcode } from '../barcode';
 
 export function OrderDetail({ order }: { order: Order }) {
   const itemCount = order.items?.reduce((sum, item) => sum + (item.quantity ?? 1), 0) ?? 0;
@@ -35,6 +36,11 @@ export function OrderDetail({ order }: { order: Order }) {
             {currencyFormatter.format(order.subtotal)} subtotal +{' '}
             {currencyFormatter.format(order.salesTaxAmount)} {order.stateTaxLabel || 'sales tax'} (
             {order.stateTaxRate ?? 0}%)
+          </p>
+        ) : null}
+        {order.pickedUpAt ? (
+          <p className="border-t border-slate-100 px-5 py-3 text-sm font-semibold text-emerald-700">
+            Picked up on {formatDate(order.pickedUpAt)}
           </p>
         ) : null}
       </section>
@@ -128,6 +134,9 @@ export function OrderDetail({ order }: { order: Order }) {
                     <p className="mt-2 text-xs text-slate-400">
                       Qty {quantity} x {currencyFormatter.format(price)}
                     </p>
+                    <div className="mt-2">
+                      <Barcode value={product?.inventoryId} />
+                    </div>
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="font-bold text-slate-950">{currencyFormatter.format(lineTotal)}</p>
