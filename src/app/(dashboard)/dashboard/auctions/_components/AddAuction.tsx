@@ -104,6 +104,16 @@ export default function CreateAuctionPage() {
             return;
         }
 
+        if (pickupEndDate < pickupStartDate) {
+            toast.error("Pickup end date cannot be before the start date.");
+            return;
+        }
+
+        if (!(Number(bidIncrement) >= 1)) {
+            toast.error("Bid increment must be at least $1.");
+            return;
+        }
+
         if (!(Number(pickupDurationDays) >= 1)) {
             toast.error("Please select a pickup duration of at least 1 day.");
             return;

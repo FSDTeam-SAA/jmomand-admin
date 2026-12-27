@@ -363,7 +363,7 @@ export function AuctionDetailsModal({
                                 Reserve Price
                               </span>
                               <span className="text-xs font-bold text-gray-800 mt-0.5 block">
-                                ${prod.reservePrice}
+                                {prod.reservePrice != null ? `$${prod.reservePrice}` : "None"}
                               </span>
                             </div>
                           </div>

@@ -5,7 +5,6 @@ import { useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
-  Calculator,
   CalendarClock,
   CalendarDays,
   Check,
@@ -14,12 +13,10 @@ import {
   Clock3,
   Copy,
   Gavel,
-  Info,
   Mail,
   MapPin,
   Package,
   Phone,
-  RotateCcw,
   ShieldCheck,
   User,
   XCircle,
@@ -42,60 +39,15 @@ export function parseDateSafe(dateStr?: string | null): Date | null {
   return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
-export function calculatePickupHoldingFee(
-  schedule: PickupSchedule,
-  overrideDays?: number | null,
-) {
-  const basePrice =
-    schedule.auctionProductId?.soldPrice ??
-    schedule.auctionProductId?.highestBid?.amount ??
-    schedule.auctionProductId?.productId?.price ??
-    0;
-
-  const pickupDateObj = parseDateSafe(schedule.pickupDate);
+// Days past the scheduled pickup date for a request that is still open. The only fee is the
+// one-time hold fee stored on the request; nothing is added per day.
+export function getPickupOverdueDays(schedule: PickupSchedule) {
+  if (['completed', 'cancelled', 'rejected'].includes(schedule.status)) return 0;
+  const pickupDate = parseDateSafe(schedule.pickupDate);
+  if (!pickupDate) return 0;
   const now = new Date();
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  const isCompleted = schedule.status === 'completed';
-  const isCancelled = schedule.status === 'cancelled' || schedule.status === 'rejected';
-
-  let autoOverdueDays = 0;
-  if (pickupDateObj && !isCompleted && !isCancelled) {
-    const diffMs = todayMidnight.getTime() - pickupDateObj.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    if (diffDays > 0) {
-      autoOverdueDays = diffDays;
-    }
-  }
-
-  const effectiveDays =
-    typeof overrideDays === 'number' && overrideDays >= 0
-      ? overrideDays
-      : autoOverdueDays;
-
-  const isOverdue = effectiveDays > 0;
-  const dailyRatePercent = 10; // 10% daily holding fee
-  const dailyFeeAmount = Math.round(((basePrice * dailyRatePercent) / 100) * 100) / 100;
-  const totalFeePercent = effectiveDays * dailyRatePercent;
-  const totalHoldingFee = Math.round(effectiveDays * dailyFeeAmount * 100) / 100;
-  const totalWithFee = Math.round((basePrice + totalHoldingFee) * 100) / 100;
-
-  return {
-    isOverdue,
-    overdueDays: effectiveDays,
-    autoOverdueDays,
-    effectiveDays,
-    isManualOverride: typeof overrideDays === 'number' && overrideDays !== autoOverdueDays,
-    dailyRatePercent,
-    dailyFeeAmount,
-    totalFeePercent,
-    totalHoldingFee,
-    basePrice,
-    totalWithFee,
-    pickupDateObj,
-    isCompleted,
-    isCancelled,
-  };
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.round((today.getTime() - pickupDate.getTime()) / 86_400_000));
 }
 
 type PickupRequestDetailsProps = {
@@ -118,14 +70,13 @@ export function PickupRequestDetails({
   onFeeStatusChange,
 }: PickupRequestDetailsProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [manualDays, setManualDays] = useState<number | null>(null);
 
   const product = schedule.auctionProductId?.productId;
   const auctionProduct = schedule.auctionProductId;
   const productImage = getProductImage(product);
   const requestId = schedule._id ? `REQ-${schedule._id.slice(-6).toUpperCase()}` : 'REQUEST';
 
-  const holdingFee = calculatePickupHoldingFee(schedule, manualDays);
+  const overdueDays = getPickupOverdueDays(schedule);
 
   const handleCopy = (text: string, key: string, label: string) => {
     if (!text) return;
@@ -166,10 +117,10 @@ export function PickupRequestDetails({
         </div>
 
         <div className="flex items-center gap-2">
-          {holdingFee.isOverdue && (
+          {overdueDays > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
-              {holdingFee.effectiveDays}d Overdue (+{currencyFormatter.format(holdingFee.totalHoldingFee)})
+              {overdueDays}d Overdue
             </span>
           )}
           <span className="text-slate-500">Status:</span>
@@ -406,212 +357,17 @@ export function PickupRequestDetails({
               </div>
             </div>
 
-            {/* 10% DAILY LATE HOLDING FEE CARD */}
-            <div
-              className={`overflow-hidden rounded-2xl border p-5 shadow-2xs transition-all ${
-                holdingFee.isOverdue
-                  ? 'border-amber-300/90 bg-gradient-to-br from-amber-50/70 via-orange-50/40 to-white'
-                  : 'border-slate-200/80 bg-white'
-              }`}
-            >
-              {/* Card Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-2xs ${
-                      holdingFee.isOverdue
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    <AlertTriangle className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-900">
-                        Late Holding Fee (10%/Day)
-                      </h4>
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        10% Daily
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Charge for storing uncollected items past the scheduled date
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {holdingFee.isOverdue ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 shadow-2xs">
-                      <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-                      {holdingFee.effectiveDays}{' '}
-                      {holdingFee.effectiveDays === 1 ? 'Day' : 'Days'} Overdue
-                    </span>
-                  ) : holdingFee.isCompleted ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Pickup Completed
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      On Schedule (0d Late)
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Fee Calculation Metric Boxes */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
-                {/* Base Item Price */}
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Base Item Price
-                  </span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">
-                    {currencyFormatter.format(holdingFee.basePrice)}
-                  </p>
-                </div>
-
-                {/* Daily Rate */}
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Daily Rate (10%)
-                  </span>
-                  <p className="mt-1 text-sm font-bold text-slate-900">
-                    +{currencyFormatter.format(holdingFee.dailyFeeAmount)}
-                    <span className="text-[10px] font-normal text-slate-400"> /day</span>
-                  </p>
-                </div>
-
-                {/* Overdue Days */}
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Overdue Days
-                  </span>
-                  <p
-                    className={`mt-1 text-sm font-bold ${
-                      holdingFee.isOverdue ? 'text-rose-600' : 'text-slate-900'
-                    }`}
-                  >
-                    {holdingFee.effectiveDays}{' '}
-                    {holdingFee.effectiveDays === 1 ? 'Day' : 'Days'}
-                    {holdingFee.isOverdue && (
-                      <span className="text-[10px] font-normal text-rose-500">
-                        {' '}(+{holdingFee.totalFeePercent}%)
-                      </span>
-                    )}
-                  </p>
-                </div>
-
-                {/* Total Holding Fee */}
-                <div
-                  className={`rounded-xl border p-2.5 shadow-2xs ${
-                    holdingFee.isOverdue
-                      ? 'border-rose-300 bg-rose-50/80 text-rose-950'
-                      : 'border-slate-200/80 bg-white/90'
-                  }`}
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
-                    Late Fee Due
-                  </span>
-                  <p
-                    className={`mt-1 text-sm font-black ${
-                      holdingFee.isOverdue ? 'text-rose-600' : 'text-slate-700'
-                    }`}
-                  >
-                    +{currencyFormatter.format(holdingFee.totalHoldingFee)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Overdue Collection Alert & Instructions */}
-              {holdingFee.isOverdue ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-xs">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <span className="font-bold text-amber-900">
-                        Manual Counter Collection Required:
-                      </span>
-                      <p className="mt-0.5 text-[11px] text-amber-800">
-                        Collect late fee from winner customer before handing over product
-                      </p>
-                    </div>
-                    <div className="sm:text-right">
-                      <span className="block text-[10px] font-bold uppercase text-amber-800">
-                        Late Holding Fee to Collect:
-                      </span>
-                      <span className="text-xl font-black text-rose-600">
-                        +{currencyFormatter.format(holdingFee.totalHoldingFee)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-start gap-2 border-t border-amber-200/80 pt-2.5 text-[11px] text-amber-900">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                    <span>
-                      <strong>Admin Note:</strong> This fee is <u>not</u> automatically charged to
-                      the customer&apos;s credit card. The admin must manually collect this fee at
-                      the warehouse pickup counter when the customer arrives to receive the product.
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3.5 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                  <span>
-                    <strong>Pickup Policy:</strong> Customer scheduled pickup for{' '}
-                    <strong>{formatDate(schedule.pickupDate)}</strong>. If not collected by that date,
-                    a 10% daily holding fee ({currencyFormatter.format(holdingFee.dailyFeeAmount)}
-                    /day) will automatically apply for each calendar day delayed.
-                  </span>
-                </div>
-              )}
-
-              {/* Interactive Simulation / Adjustment Stepper */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-slate-500">
-                  <Calculator className="h-3.5 w-3.5 text-slate-400" />
-                  Simulate / Adjust Days:
+            {overdueDays > 0 && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 shadow-2xs">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong>
+                    {overdueDays} {overdueDays === 1 ? 'day' : 'days'} past the scheduled pickup date.
+                  </strong>{' '}
+                  No daily fee is added. Only the one-time hold fee shown above applies, if any.
                 </span>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center rounded-lg border border-slate-200 bg-white shadow-2xs">
-                    <button
-                      type="button"
-                      onClick={() => setManualDays(Math.max(0, holdingFee.effectiveDays - 1))}
-                      className="rounded-l-lg px-2.5 py-1 font-bold text-slate-600 transition hover:bg-slate-100 active:scale-95"
-                      title="Decrease days"
-                    >
-                      -
-                    </button>
-                    <span className="min-w-[48px] border-x border-slate-100 px-2.5 py-1 text-center font-mono font-bold text-slate-900">
-                      {holdingFee.effectiveDays}d
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setManualDays(holdingFee.effectiveDays + 1)}
-                      className="rounded-r-lg px-2.5 py-1 font-bold text-slate-600 transition hover:bg-slate-100 active:scale-95"
-                      title="Increase days"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {manualDays !== null && (
-                    <button
-                      type="button"
-                      onClick={() => setManualDays(null)}
-                      className="flex items-center gap-1 text-[11px] text-slate-500 underline transition hover:text-[#FF5A1F]"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Reset to Auto ({holdingFee.autoOverdueDays}d)
-                    </button>
-                  )}
-                </div>
               </div>
-            </div>
+            )}
 
             {/* Customer Information Card */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">

@@ -694,7 +694,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
                           Upload Category Graphic
                         </span>
                         <span className="text-[10px] text-slate-400 mt-0.5">
-                          PNG, JPG, HEIC up to 15MB each (max 10 images)
+                          PNG, JPG, HEIC up to 15MB (1 image)
                         </span>
                       </div>
                     )}
