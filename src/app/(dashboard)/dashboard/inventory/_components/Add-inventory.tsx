@@ -350,10 +350,10 @@ export default function AddInventory({ productId }: { productId?: string }) {
       return;
     }
 
-    const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+    const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
     const oversized = images.find((image) => image.file && image.file.size > MAX_IMAGE_BYTES);
     if (oversized) {
-      toast.error(`"${oversized.name}" is larger than 15MB. Please choose a smaller photo.`);
+      toast.error(`"${oversized.name}" is larger than 20MB. Please choose a smaller photo.`);
       return;
     }
 
@@ -694,7 +694,7 @@ export default function AddInventory({ productId }: { productId?: string }) {
                           Upload Category Graphic
                         </span>
                         <span className="text-[10px] text-slate-400 mt-0.5">
-                          PNG, JPG, HEIC up to 15MB (1 image)
+                          PNG, JPG, HEIC up to 20MB (1 image)
                         </span>
                       </div>
                     )}
