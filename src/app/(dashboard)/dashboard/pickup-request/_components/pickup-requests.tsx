@@ -310,7 +310,7 @@ export default function PickupRequests() {
         open={Boolean(selected)}
         onOpenChange={(open) => !open && setSelected(null)}
         contentClassName="sm:max-w-4xl lg:max-w-5xl"
-        bodyClassName="overflow-hidden p-0"
+        bodyClassName="flex flex-col overflow-hidden p-0"
       >
         {selected && (
           <PickupRequestDetails

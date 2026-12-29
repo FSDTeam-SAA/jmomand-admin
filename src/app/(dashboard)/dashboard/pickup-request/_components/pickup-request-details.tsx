@@ -89,7 +89,7 @@ export function PickupRequestDetails({
   const statusBanner = getStatusBanner(schedule.status);
 
   return (
-    <div className="mx-auto flex max-h-[calc(90vh-88px)] w-full flex-col overflow-hidden bg-white text-slate-950">
+    <div className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white text-slate-950">
       {/* Top Meta Header Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-3 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
