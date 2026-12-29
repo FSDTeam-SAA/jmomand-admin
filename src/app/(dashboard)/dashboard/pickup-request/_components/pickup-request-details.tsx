@@ -56,6 +56,9 @@ type PickupRequestDetailsProps = {
   isUpdating: boolean;
   onStatusChange: (status: PickupScheduleStatus) => void;
   onUpdateStatus: () => void;
+  onDecide: (status: PickupScheduleStatus) => void;
+  onReschedule: (pickupDate: string, pickupTime: string) => void;
+  holdDeadline?: string;
   isFeeUpdating?: boolean;
   onFeeStatusChange?: (feeStatus: 'due' | 'collected' | 'waived') => void;
 };
@@ -66,10 +69,15 @@ export function PickupRequestDetails({
   isUpdating,
   onStatusChange,
   onUpdateStatus,
+  onDecide,
+  onReschedule,
+  holdDeadline,
   isFeeUpdating = false,
   onFeeStatusChange,
 }: PickupRequestDetailsProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [newDate, setNewDate] = useState('');
+  const [newTime, setNewTime] = useState('');
 
   const product = schedule.auctionProductId?.productId;
   const auctionProduct = schedule.auctionProductId;
@@ -357,6 +365,51 @@ export function PickupRequestDetails({
               </div>
             </div>
 
+            {holdDeadline && !['completed', 'cancelled'].includes(schedule.status) && (
+              <p className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+                {new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > holdDeadline ? (
+                  <strong className="text-rose-700">
+                    Hold period ended on {formatDate(`${holdDeadline}T12:00:00`)}. This item can be relisted.
+                  </strong>
+                ) : (
+                  <>Held for this customer until <strong>{formatDate(`${holdDeadline}T12:00:00`)}</strong>.</>
+                )}
+              </p>
+            )}
+
+            {schedule.status !== 'completed' && (
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 text-xs shadow-2xs">
+                <h4 className="text-sm font-bold text-slate-900">Reschedule</h4>
+                <p className="mt-1 text-slate-500">
+                  Confirms the new date and time and emails the customer.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <input
+                    type="date"
+                    aria-label="New pickup date"
+                    value={newDate}
+                    onChange={(event) => setNewDate(event.target.value)}
+                    className="h-10 rounded-lg border border-slate-200 px-3"
+                  />
+                  <input
+                    type="time"
+                    aria-label="New pickup time"
+                    value={newTime}
+                    onChange={(event) => setNewTime(event.target.value)}
+                    className="h-10 rounded-lg border border-slate-200 px-3"
+                  />
+                  <Button
+                    type="button"
+                    disabled={!newDate || !newTime || isUpdating}
+                    onClick={() => onReschedule(newDate, newTime)}
+                    className="h-10 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white"
+                  >
+                    Reschedule
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {overdueDays > 0 && (
               <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 shadow-2xs">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
@@ -477,6 +530,7 @@ export function PickupRequestDetails({
           isUpdating={isUpdating}
           onStatusChange={onStatusChange}
           onUpdateStatus={onUpdateStatus}
+          onDecide={onDecide}
         />
       </div>
     </div>

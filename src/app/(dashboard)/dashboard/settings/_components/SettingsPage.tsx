@@ -46,6 +46,9 @@ interface PlatformSettings {
   stateTaxConfigured?: boolean;
   latePickupFeePercent?: number;
   buyerPremiumPercent?: number;
+  pickupDays?: number[];
+  pickupSlotMinutes?: number;
+  pickupClosedDates?: string[];
 }
 
 export default function Settings() {
@@ -150,6 +153,9 @@ export default function Settings() {
       const effectiveTaxRate =
         data.stateTaxConfigured || Number(data.stateTaxRate) > 0 ? Number(data.stateTaxRate) : 6;
       setPlatformSettings({
+        pickupDays: settingsQuery.data.pickupDays ?? [6, 0],
+        pickupSlotMinutes: settingsQuery.data.pickupSlotMinutes ?? 60,
+        pickupClosedDates: settingsQuery.data.pickupClosedDates ?? [],
         ...data,
         stateTaxRate: effectiveTaxRate,
         stateTaxState: data.stateTaxState || 'VA',
@@ -801,7 +807,67 @@ export default function Settings() {
                 />
               </div>
             </div>
-            <div>
+            <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm">
+                <legend className="px-1 font-semibold">Pickup calendar</legend>
+                <div className="flex flex-wrap gap-3">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, day) => {
+                    const days = platformSettings.pickupDays ?? [6, 0];
+                    return (
+                      <label key={label} className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={days.includes(day)}
+                          onChange={(event) =>
+                            setPlatformSettings((current) => ({
+                              ...current,
+                              pickupDays: event.target.checked
+                                ? [...days, day]
+                                : days.filter((value) => value !== day),
+                            }))
+                          }
+                        />
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+                <label className="block">
+                  Time slot length (minutes)
+                  <input
+                    type="number"
+                    min={15}
+                    max={240}
+                    step={15}
+                    value={platformSettings.pickupSlotMinutes ?? 60}
+                    onChange={(event) =>
+                      setPlatformSettings((current) => ({
+                        ...current,
+                        pickupSlotMinutes: Number(event.target.value),
+                      }))
+                    }
+                    className="mt-1 block h-10 w-40 rounded-lg border border-slate-200 px-3"
+                  />
+                </label>
+                <label className="block">
+                  Closed dates (YYYY-MM-DD, separated by commas)
+                  <input
+                    defaultValue={(platformSettings.pickupClosedDates ?? []).join(', ')}
+                    key={(platformSettings.pickupClosedDates ?? []).join()}
+                    onBlur={(event) =>
+                      setPlatformSettings((current) => ({
+                        ...current,
+                        pickupClosedDates: event.target.value.match(/\d{4}-\d{2}-\d{2}/g) ?? [],
+                      }))
+                    }
+                    className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3"
+                  />
+                </label>
+                <p className="text-xs text-slate-500">
+                  Daily opening hours are set on each auction.
+                </p>
+              </fieldset>
+
+              <div>
               <label className="mb-2 block text-[15px] font-semibold text-slate-800">
                 Pickup Instructions
               </label>

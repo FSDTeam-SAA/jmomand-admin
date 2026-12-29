@@ -53,6 +53,7 @@ type ActionBarProps = {
   isUpdating: boolean;
   onStatusChange: (status: PickupScheduleStatus) => void;
   onUpdateStatus: () => void;
+  onDecide: (status: PickupScheduleStatus) => void;
 };
 
 export function PickupStatusActionBar({
@@ -61,6 +62,7 @@ export function PickupStatusActionBar({
   isUpdating,
   onStatusChange,
   onUpdateStatus,
+  onDecide,
 }: ActionBarProps) {
   const hasStatusChanged = selectedStatus !== currentStatus;
 
@@ -124,7 +126,28 @@ export function PickupStatusActionBar({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {currentStatus === 'requested' && (
+            <>
+              <Button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onDecide('approved')}
+                className="h-10 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                Approve
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isUpdating}
+                onClick={() => onDecide('rejected')}
+                className="h-10 rounded-xl border-rose-300 px-5 text-xs font-bold text-rose-700 hover:bg-rose-50"
+              >
+                Reject
+              </Button>
+            </>
+          )}
           <Button
             type="button"
             disabled={!hasStatusChanged || isUpdating}

@@ -148,6 +148,29 @@ export default function PickupRequests() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const reschedule = useMutation({
+    mutationFn: async ({ scheduleId, ...slot }: { scheduleId: string; pickupDate: string; pickupTime: string }) =>
+      apiRequest<PickupSchedule>(`/pickup-schedules/${scheduleId}/reschedule`, token, {
+        method: 'PATCH',
+        body: JSON.stringify(slot),
+      }),
+    onSuccess: async (result) => {
+      toast.success(result.message || 'Pickup rescheduled');
+      setSelected(result.data);
+      setDraftStatus(result.data.status);
+      await queryClient.invalidateQueries({ queryKey: ['pickupSchedules'] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const selectedAuctionId = selected?.auctionId?._id;
+  const holdQuery = useQuery({
+    queryKey: ['pickupOptions', selectedAuctionId],
+    queryFn: async () =>
+      (await apiRequest<{ deadline: string }>(`/pickup-schedules/options?auctionId=${selectedAuctionId}`, token)).data,
+    enabled: Boolean(token && selectedAuctionId),
+  });
+
   const updateFee = useMutation({
     mutationFn: async ({
       scheduleId,
@@ -316,7 +339,13 @@ export default function PickupRequests() {
           <PickupRequestDetails
             schedule={selected}
             selectedStatus={draftStatus}
-            isUpdating={updateStatus.isPending}
+            key={selected._id}
+            isUpdating={updateStatus.isPending || reschedule.isPending}
+            holdDeadline={holdQuery.data?.deadline}
+            onDecide={(nextStatus) => updateStatus.mutate({ scheduleId: selected._id, nextStatus })}
+            onReschedule={(pickupDate, pickupTime) =>
+              reschedule.mutate({ scheduleId: selected._id, pickupDate, pickupTime })
+            }
             onStatusChange={setDraftStatus}
             onUpdateStatus={handleUpdateStatus}
             isFeeUpdating={updateFee.isPending}

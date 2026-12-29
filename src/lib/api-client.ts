@@ -1,3 +1,5 @@
+import { signOut } from "next-auth/react";
+
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
@@ -34,6 +36,12 @@ export async function apiRequest<T>(
   const result = (await response.json().catch(() => ({}))) as Partial<
     ApiResponse<T>
   >;
+
+  // A dead login token would otherwise fail every action while the screen still looks signed in.
+  if (response.status === 401 && typeof window !== "undefined") {
+    void signOut({ callbackUrl: "/login" });
+    throw new Error("Your session expired. Please sign in again.");
+  }
 
   if (!response.ok || result.success === false) {
     throw new Error(result.message || "The request could not be completed");

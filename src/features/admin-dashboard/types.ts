@@ -74,6 +74,7 @@ export type Invoice = {
   pickupCode?: string;
   pickupQrDataUrl?: string;
   pickedUpAt?: string;
+  pickupAppointment?: { date: string; time: string; status: string };
   paidAt?: string;
   paymentFailureReason?: string;
   createdAt?: string;

@@ -384,6 +384,20 @@ export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         </p>
       )}
 
+      {invoice.pickupAppointment && (
+        <div className="rounded-lg border border-slate-200/80 p-3.5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            Pickup Appointment
+          </p>
+          <p className="font-semibold text-slate-900">
+            {formatDate(`${invoice.pickupAppointment.date.slice(0, 10)}T12:00:00`)} at {invoice.pickupAppointment.time}
+          </p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {invoice.pickupAppointment.status === 'approved' ? 'Confirmed' : invoice.pickupAppointment.status === 'requested' ? 'Awaiting approval' : invoice.pickupAppointment.status}
+          </p>
+        </div>
+      )}
+
       {/* Pickup Verification Section */}
       <div className="rounded-lg border border-orange-100 bg-orange-50/50 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
