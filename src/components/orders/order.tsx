@@ -69,7 +69,7 @@ export function OrdersAdminPage() {
       actions={
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <SearchBox value={search} onChange={setSearch} placeholder="Search orders..." />
-          <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {orderStatuses.map((item) => (
               <button
                 key={item.value}

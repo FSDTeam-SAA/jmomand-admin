@@ -244,7 +244,7 @@ export default function PickupRequests() {
             <Search className="absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
           </div>
 
-          <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {statusTabs.map((item) => (
               <button
                 key={item.value}

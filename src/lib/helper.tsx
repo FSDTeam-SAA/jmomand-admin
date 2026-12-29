@@ -228,7 +228,7 @@ export function DetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`flex max-h-[90vh] flex-col w-full max-w-[95vw] gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl sm:max-w-6xl lg:max-w-7xl ${contentClassName}`}
+        className={`!flex max-h-[90vh] flex-col w-full max-w-[95vw] gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl sm:max-w-6xl lg:max-w-7xl ${contentClassName}`}
       >
         <DialogHeader className="relative border-b border-slate-100 bg-slate-50/70 px-6 py-5">
           <DialogTitle className="pr-10 text-xl font-bold tracking-tight text-slate-950">
