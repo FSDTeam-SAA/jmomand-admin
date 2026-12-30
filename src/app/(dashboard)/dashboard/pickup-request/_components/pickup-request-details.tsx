@@ -24,7 +24,11 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, currencyFormatter, formatDate, formatTime, fullName } from '@/lib/helper';
-import type { PickupSchedule, PickupScheduleStatus } from './pickup-requests';
+import {
+  getScheduleProduct,
+  type PickupSchedule,
+  type PickupScheduleStatus,
+} from './pickup-requests';
 import { PickupStatusActionBar, pickupStatusLabel } from './PickupStatusActionBar';
 
 export function parseDateSafe(dateStr?: string | null): Date | null {
@@ -79,7 +83,8 @@ export function PickupRequestDetails({
   const [newDate, setNewDate] = useState('');
   const [newTime, setNewTime] = useState('');
 
-  const product = schedule.auctionProductId?.productId;
+  const order = schedule.orderId;
+  const product = getScheduleProduct(schedule);
   const auctionProduct = schedule.auctionProductId;
   const productImage = getProductImage(product);
   const requestId = schedule._id ? `REQ-${schedule._id.slice(-6).toUpperCase()}` : 'REQUEST';
@@ -175,7 +180,7 @@ export function PickupRequestDetails({
 
               <div className="mt-3.5 space-y-2">
                 <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-900">
-                  {product?.title || 'Auction Product'}
+                  {product?.title || 'Product'}
                 </h3>
 
                 <div className="flex items-center gap-2 pt-1">
@@ -198,8 +203,37 @@ export function PickupRequestDetails({
               </div>
             </div>
 
+            {order && (
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 text-xs shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold uppercase tracking-wider text-emerald-800">
+                    Buy Now {order.orderNumber}
+                  </span>
+                  <Badge value={order.status || 'paid'} />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold tracking-tight text-emerald-700">
+                  {currencyFormatter.format(order.totalAmount ?? 0)}
+                </p>
+                <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+                  {order.items?.map((item, index) => (
+                    <li
+                      key={item.product?._id ?? index}
+                      className="flex items-center justify-between gap-3 py-2"
+                    >
+                      <span className="min-w-0 truncate font-semibold text-slate-800">
+                        {item.quantity ?? 1} x {item.product?.title || 'Item'}
+                      </span>
+                      <span className="shrink-0 font-mono text-slate-500">
+                        {item.product?.inventoryId || '-'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Winning Bid & Auction Card */}
-            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50/60 p-4 shadow-2xs">
+            {!order && <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50/60 p-4 shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
                   <Gavel className="h-3.5 w-3.5 text-emerald-600" />
@@ -232,7 +266,7 @@ export function PickupRequestDetails({
                   <Badge value={auctionProduct?.pickupStatus ?? schedule.status} />
                 </div>
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* RIGHT COLUMN (7 Cols): Scheduled Pickup Logistics & Late Holding Fee & Customer Info */}
@@ -369,7 +403,9 @@ export function PickupRequestDetails({
               <p className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
                 {new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > holdDeadline ? (
                   <strong className="text-rose-700">
-                    Hold period ended on {formatDate(`${holdDeadline}T12:00:00`)}. This item can be relisted.
+                    {order ? 'Buy Now pickup period' : 'Hold period'} ended on{' '}
+                    {formatDate(`${holdDeadline}T12:00:00`)}.{' '}
+                    {order ? 'You can still reschedule it.' : 'This item can be relisted.'}
                   </strong>
                 ) : (
                   <>Held for this customer until <strong>{formatDate(`${holdDeadline}T12:00:00`)}</strong>.</>
@@ -426,7 +462,7 @@ export function PickupRequestDetails({
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <User className="h-3.5 w-3.5 text-slate-600" />
-                <span>Winner Customer Details</span>
+                <span>{order ? 'Customer Details' : 'Winner Customer Details'}</span>
               </div>
 
               <div className="mt-4 flex items-center gap-3.5">

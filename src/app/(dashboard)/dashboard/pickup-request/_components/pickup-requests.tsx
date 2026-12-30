@@ -87,6 +87,15 @@ export type PickupSchedule = {
   auctionId?: AuctionSummary;
   auctionProductId?: AuctionProductSummary;
   status: PickupScheduleStatus;
+  // Set for a Buy Now order; the auction fields are then empty.
+  orderId?: {
+    _id: string;
+    orderNumber?: string;
+    totalAmount?: number;
+    status?: string;
+    pickedUpAt?: string;
+    items?: Array<{ product?: ProductSummary; quantity?: number; price?: number }>;
+  };
   pickupDate?: string;
   pickupTime?: string;
   isAlternativeDate?: boolean;
@@ -96,6 +105,10 @@ export type PickupSchedule = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+// The item shown for a request: the auction lot, or the first item of a Buy Now order.
+export const getScheduleProduct = (schedule: PickupSchedule) =>
+  schedule.auctionProductId?.productId ?? schedule.orderId?.items?.[0]?.product;
 
 const statusTabs: Array<{ value: 'all' | PickupScheduleStatus; label: string }> = [
   { value: 'all', label: 'All' },
@@ -163,12 +176,16 @@ export default function PickupRequests() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const selectedAuctionId = selected?.auctionId?._id;
+  const holdTarget = selected?.orderId
+    ? `orderId=${selected.orderId._id}`
+    : selected?.auctionId
+      ? `auctionId=${selected.auctionId._id}`
+      : '';
   const holdQuery = useQuery({
-    queryKey: ['pickupOptions', selectedAuctionId],
+    queryKey: ['pickupOptions', holdTarget],
     queryFn: async () =>
-      (await apiRequest<{ deadline: string }>(`/pickup-schedules/options?auctionId=${selectedAuctionId}`, token)).data,
-    enabled: Boolean(token && selectedAuctionId),
+      (await apiRequest<{ deadline: string }>(`/pickup-schedules/options?${holdTarget}`, token)).data,
+    enabled: Boolean(token && holdTarget),
   });
 
   const updateFee = useMutation({
@@ -195,7 +212,7 @@ export default function PickupRequests() {
     const query = search.trim().toLowerCase();
 
     return (schedulesQuery.data ?? []).filter((schedule) => {
-      const product = schedule.auctionProductId?.productId;
+      const product = getScheduleProduct(schedule);
       const matchesStatus = status === 'all' || schedule.status === status;
       const matchesSearch =
         !query ||
@@ -204,6 +221,7 @@ export default function PickupRequests() {
           schedule.userId?.email,
           schedule.auctionId?.auctionId,
           schedule.auctionId?.title,
+          schedule.orderId?.orderNumber,
           product?.inventoryId,
           product?.title,
           schedule.status,
@@ -238,7 +256,7 @@ export default function PickupRequests() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search customer, auction, product..."
+              placeholder="Search customer, auction, order, product..."
               className="h-10 w-full rounded-lg border border-transparent bg-[#F5F7FA] pl-4 pr-10 text-sm text-slate-700 outline-none transition focus:border-slate-200 focus:bg-white focus:ring-2 focus:ring-orange-500/10"
             />
             <Search className="absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -299,7 +317,7 @@ export default function PickupRequests() {
               <tr>
                 <th className="px-5 py-4">Customer</th>
                 <th className="px-5 py-4">Product</th>
-                <th className="px-5 py-4">Auction</th>
+                <th className="px-5 py-4">Auction / Order</th>
                 <th className="px-5 py-4">Pickup Date</th>
                 <th className="px-5 py-4">Pickup Time</th>
                 <th className="px-5 py-4">Status</th>
@@ -329,7 +347,7 @@ export default function PickupRequests() {
             ? `Pickup Request #REQ-${selected._id.slice(-6).toUpperCase()}`
             : 'Pickup Request'
         }
-        description="Review scheduled pickup window, winner customer contact, product details, and manage fulfillment status."
+        description="Review scheduled pickup window, customer contact, product details, and manage fulfillment status."
         open={Boolean(selected)}
         onOpenChange={(open) => !open && setSelected(null)}
         contentClassName="sm:max-w-4xl lg:max-w-5xl"
@@ -366,7 +384,8 @@ function PickupScheduleRow({
   schedule: PickupSchedule;
   onView: (schedule: PickupSchedule) => void;
 }) {
-  const product = schedule.auctionProductId?.productId;
+  const product = getScheduleProduct(schedule);
+  const extraItems = (schedule.orderId?.items?.length ?? 1) - 1;
   const overdueDays = getPickupOverdueDays(schedule);
 
   return (
@@ -386,6 +405,7 @@ function PickupScheduleRow({
         <div className="min-w-0">
           <p className="max-w-[240px] truncate font-semibold text-slate-900">
             {product?.title || 'Product'}
+            {extraItems > 0 ? ` + ${extraItems} more` : ''}
           </p>
           <p className="mt-1 font-mono text-xs text-slate-400">{product?.inventoryId || '-'}</p>
         </div>
@@ -394,10 +414,10 @@ function PickupScheduleRow({
       <td className="px-5 py-4 align-top">
         <div>
           <p className="max-w-[210px] truncate font-semibold text-slate-900">
-            {schedule.auctionId?.title || '-'}
+            {schedule.orderId ? 'Buy Now' : schedule.auctionId?.title || '-'}
           </p>
           <p className="mt-1 font-mono text-xs text-slate-400">
-            {schedule.auctionId?.auctionId || '-'}
+            {schedule.orderId?.orderNumber || schedule.auctionId?.auctionId || '-'}
           </p>
         </div>
       </td>

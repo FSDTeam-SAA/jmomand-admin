@@ -1,7 +1,9 @@
 import Image from 'next/image';
 import { Package, QrCode, ReceiptText, Truck, User } from 'lucide-react';
 import { Order } from '../../features/admin-dashboard/types';
-import { Badge, currencyFormatter, formatDate, fullName } from '../../lib/helper';
+import type { PickupScheduleStatus } from '../../app/(dashboard)/dashboard/pickup-request/_components/pickup-requests';
+import { pickupStatusLabel } from '../../app/(dashboard)/dashboard/pickup-request/_components/PickupStatusActionBar';
+import { Badge, currencyFormatter, formatDate, formatTime, fullName } from '../../lib/helper';
 import { Barcode } from '../barcode';
 
 export function OrderDetail({ order }: { order: Order }) {
@@ -41,6 +43,21 @@ export function OrderDetail({ order }: { order: Order }) {
         {order.pickedUpAt ? (
           <p className="border-t border-slate-100 px-5 py-3 text-sm font-semibold text-emerald-700">
             Picked up on {formatDate(order.pickedUpAt)}
+          </p>
+        ) : null}
+        {order.pickupAppointment ? (
+          <p className="border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
+            Pickup appointment:{' '}
+            <strong className="text-slate-900">
+              {formatDate(`${order.pickupAppointment.date}T12:00:00`)} at{' '}
+              {formatTime(order.pickupAppointment.time)}
+            </strong>{' '}
+            ({pickupStatusLabel(order.pickupAppointment.status as PickupScheduleStatus)})
+          </p>
+        ) : null}
+        {order.pickupDeadline && !order.pickedUpAt ? (
+          <p className="border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
+            Collect by {formatDate(`${order.pickupDeadline}T12:00:00`)}
           </p>
         ) : null}
       </section>

@@ -393,7 +393,7 @@ export function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             {formatDate(`${invoice.pickupAppointment.date.slice(0, 10)}T12:00:00`)} at {invoice.pickupAppointment.time}
           </p>
           <p className="text-xs text-slate-500 mt-0.5">
-            {invoice.pickupAppointment.status === 'approved' ? 'Confirmed' : invoice.pickupAppointment.status === 'requested' ? 'Awaiting approval' : invoice.pickupAppointment.status}
+            {invoice.pickupAppointment.status === 'approved' ? 'Confirmed' : invoice.pickupAppointment.status === 'requested' ? 'Awaiting approval' : invoice.pickupAppointment.status === 'completed' ? 'Picked up' : invoice.pickupAppointment.status}
           </p>
         </div>
       )}

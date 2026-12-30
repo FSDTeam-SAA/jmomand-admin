@@ -49,6 +49,9 @@ interface PlatformSettings {
   pickupDays?: number[];
   pickupSlotMinutes?: number;
   pickupClosedDates?: string[];
+  buyNowPickupDays?: number;
+  buyNowPickupStartTime?: string;
+  buyNowPickupEndTime?: string;
 }
 
 export default function Settings() {
@@ -863,8 +866,49 @@ export default function Settings() {
                   />
                 </label>
                 <p className="text-xs text-slate-500">
-                  Daily opening hours are set on each auction.
+                  Daily opening hours for auction pickups are set on each auction.
                 </p>
+                <div className="flex flex-wrap gap-4 border-t border-slate-100 pt-3">
+                  <label className="block">
+                    Buy Now: days to collect after payment
+                    <input
+                      type="number"
+                      min={1}
+                      max={90}
+                      required
+                      value={platformSettings.buyNowPickupDays ?? 10}
+                      onChange={(event) =>
+                        setPlatformSettings((current) => ({
+                          ...current,
+                          buyNowPickupDays: Number(event.target.value),
+                        }))
+                      }
+                      className="mt-1 block h-10 w-40 rounded-lg border border-slate-200 px-3"
+                    />
+                  </label>
+                  {(
+                    [
+                      ['buyNowPickupStartTime', 'Buy Now: opens', '08:00'],
+                      ['buyNowPickupEndTime', 'Buy Now: closes', '15:00'],
+                    ] as const
+                  ).map(([key, label, fallback]) => (
+                    <label key={key} className="block">
+                      {label}
+                      <input
+                        type="time"
+                        required
+                        value={platformSettings[key] ?? fallback}
+                        onChange={(event) =>
+                          setPlatformSettings((current) => ({
+                            ...current,
+                            [key]: event.target.value,
+                          }))
+                        }
+                        className="mt-1 block h-10 w-40 rounded-lg border border-slate-200 px-3"
+                      />
+                    </label>
+                  ))}
+                </div>
               </fieldset>
 
               <div>

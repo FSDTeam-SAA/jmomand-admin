@@ -57,6 +57,8 @@ export type Order = {
   paidAt?: string;
   pickupCode?: string;
   pickupQrDataUrl?: string;
+  pickupAppointment?: { date: string; time: string; status: string };
+  pickupDeadline?: string;
   pickedUpAt?: string;
   createdAt?: string;
 };
