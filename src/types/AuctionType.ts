@@ -36,6 +36,7 @@ export interface CreateAuctionPayload {
     durationInDays: number;
   };
   startingBid: number;
+  startingBids?: Record<string, number>; // by product ID
   bidIncrement: number;
   pickupSchedule: {
     startDate: string;

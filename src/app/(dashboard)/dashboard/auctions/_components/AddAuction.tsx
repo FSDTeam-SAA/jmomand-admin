@@ -31,6 +31,8 @@ export default function CreateAuctionPage() {
 
     // Bidding Price States
     const [startingBid, setStartingBid] = useState<number>(0);
+    // Starting bids typed for individual items, by product ID; blank means the default
+    const [itemBids, setItemBids] = useState<Record<string, string>>({});
     const [bidIncrement, setBidIncrement] = useState<number>(1);
 
     // Pickup Schedule States
@@ -58,6 +60,8 @@ export default function CreateAuctionPage() {
     const handleRemoveItem = (id: string) => {
         setSelectedItems((prev) => prev.filter((item) => getItemId(item) !== id));
     };
+
+    const getStartingBid = (item: InventoryProduct) => Number(itemBids[getItemId(item)] || startingBid);
 
     // Dynamic End Date Calculation
     const calculateEndDate = () => {
@@ -109,6 +113,11 @@ export default function CreateAuctionPage() {
             return;
         }
 
+        if (selectedItems.some((item) => !(getStartingBid(item) >= 0))) {
+            toast.error("Starting bids must be $0 or more.");
+            return;
+        }
+
         if (!(Number(bidIncrement) >= 1)) {
             toast.error("Bid increment must be at least $1.");
             return;
@@ -130,6 +139,9 @@ export default function CreateAuctionPage() {
                 durationInDays: Number(auctionDurationDays),
             },
             startingBid: Number(startingBid),
+            startingBids: Object.fromEntries(
+                selectedItems.map((item) => [getItemId(item), getStartingBid(item)]),
+            ),
             bidIncrement: Number(bidIncrement),
             pickupSchedule: {
                 startDate: pickupStartDate,
@@ -145,6 +157,7 @@ export default function CreateAuctionPage() {
         publishAuctionMutation.mutate(payload, {
             onSuccess: () => {
                 setSelectedItems([]);
+                setItemBids({});
             },
         });
     };
@@ -236,6 +249,20 @@ export default function CreateAuctionPage() {
                                                 <p className="text-[11px] font-mono text-slate-400 mt-0.5">
                                                     {item.inventoryId}
                                                 </p>
+                                                <label className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                                                    Starting bid $
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        step="any"
+                                                        value={itemBids[itemId] ?? ""}
+                                                        placeholder={String(startingBid)}
+                                                        onChange={(e) =>
+                                                            setItemBids((prev) => ({ ...prev, [itemId]: e.target.value }))
+                                                        }
+                                                        className="h-7 w-20 rounded-md border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 outline-none focus:border-orange-500"
+                                                    />
+                                                </label>
                                             </div>
                                         </div>
                                     );
@@ -258,7 +285,7 @@ export default function CreateAuctionPage() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Starting Bid ($)</label>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Default Starting Bid ($)</label>
                                     <div className="relative">
                                         <input
                                             type="number"
@@ -306,7 +333,7 @@ export default function CreateAuctionPage() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Start Time</label>
+                                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Start Time (Eastern)</label>
                                     <div className="relative">
                                         <input
                                             type="time"
@@ -521,6 +548,7 @@ export default function CreateAuctionPage() {
                         auctionDurationDays={auctionDurationDays}
                         pickupDurationDays={pickupDurationDays}
                         startingBid={startingBid}
+                        getStartingBid={getStartingBid}
                         bidIncrement={bidIncrement}
                         calculateEndDate={calculateEndDate}
                         getItemId={getItemId}

@@ -11,6 +11,7 @@ interface AuctionSummaryProps {
   auctionDurationDays: number;
   pickupDurationDays: number;
   startingBid: number;
+  getStartingBid: (item: InventoryProduct) => number;
   bidIncrement: number;
   calculateEndDate: () => string;
   getItemId: (item: InventoryProduct) => string;
@@ -25,6 +26,7 @@ export function AuctionSummary({
   auctionDurationDays,
   pickupDurationDays,
   startingBid,
+  getStartingBid,
   bidIncrement,
   calculateEndDate,
   getItemId,
@@ -66,7 +68,7 @@ export function AuctionSummary({
         </div>
 
         <div className="flex items-center justify-between text-slate-500">
-          <span>Starting Bid</span>
+          <span>Default Starting Bid</span>
           <span className="font-bold text-slate-900">${startingBid || 0}</span>
         </div>
 
@@ -98,7 +100,7 @@ export function AuctionSummary({
                       {item.title}
                     </p>
                     <p className="text-[11px] font-mono text-slate-400">
-                      {item.inventoryId}
+                      {item.inventoryId} · from ${getStartingBid(item)}
                     </p>
                   </div>
                 </div>
